@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - config.yaml
+  - db.yaml
+  - app.yaml
+  - web.yaml
+# Единственное место, где задаётся адрес образа в реестре:
+images:
+  - name: increment-app
+    newName: REGISTRY/USER/increment-app     # <- замените на свой реестр/пользователя
+    newTag: "1.0"

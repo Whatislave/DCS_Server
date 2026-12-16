@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  MAX_N: "1000"
+# Секрет db-credentials НЕ хранится в файлах, его создают командой:
+#   kubectl create secret generic db-credentials -n <ns> \
+#     --from-literal=DB_NAME=numbers \
+#     --from-literal=DB_USER=numbers_user \
+#     --from-literal=DB_PASSWORD='<пароль>'
