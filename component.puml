@@ -1,0 +1,38 @@
+@startuml
+title Линейная 3-уровневая архитектура: Component diagram
+
+actor "Клиент\n(curl / браузер)" as Client
+
+node "Уровень 1: Веб-сервер (порт 8080)" {
+  component "HTTP Listener" as Listener
+  component "Request Validator\n(метод POST, формат тела)" as Validator
+  component "Proxy / Forwarder" as Proxy
+  component "Web Logger" as WebLog
+}
+
+node "Уровень 2: Сервер приложений (порт 8081)" {
+  component "Business Logic\n(N -> N+1)" as Logic
+  component "Rule Checker\n(исключения #1 и #2)" as Rules
+  component "App Logger" as AppLog
+  component "DB Gateway (DAO)" as DAO
+}
+
+database "Уровень 3: База данных\n(SQLite, таблица processed)" as DB
+
+interface "HTTP POST /increment" as I1
+interface "HTTP POST /process" as I2
+interface "SQL" as I3
+
+Client --> I1
+I1 - Listener
+Listener --> Validator
+Validator --> Proxy
+Validator ..> WebLog : ошибки валидации
+Proxy --> I2
+I2 - Logic
+Logic --> Rules
+Rules --> DAO
+Logic ..> AppLog : ошибки / результат
+DAO --> I3
+I3 - DB
+@enduml

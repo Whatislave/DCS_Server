@@ -1,0 +1,43 @@
+@startuml
+title Sequence diagram: обработка POST с числом N
+
+actor Клиент as C
+participant "Веб-сервер" as W
+participant "Сервер приложений" as A
+database "База данных" as D
+
+C -> W : POST /increment {"number": n}
+activate W
+W -> W : проверка метода и формата (0 <= n <= N)
+alt некорректный запрос
+  W --> C : 400 Bad Request
+  W -> W : log(ошибка валидации)
+else запрос корректен
+  W -> A : POST /process {"number": n}
+  activate A
+  A -> D : SELECT 1 WHERE value = n
+  activate D
+  D --> A : найдено / не найдено
+  deactivate D
+  alt Исключение #1: число n уже поступало
+    A -> A : log("ERROR #1: n уже обработано")
+    A --> W : 409 {"error": "duplicate"}
+  else
+    A -> D : SELECT 1 WHERE value = n + 1
+    activate D
+    D --> A : найдено / не найдено
+    deactivate D
+    alt Исключение #2: n на 1 меньше уже обработанного
+      A -> A : log("ERROR #2: n+1 уже обработано")
+      A --> W : 409 {"error": "less_by_one"}
+    else штатная ситуация
+      A -> D : INSERT value = n
+      D --> A : OK
+      A --> W : 200 {"result": n + 1}
+    end
+  end
+  deactivate A
+  W --> C : ответ приложения (200 / 409)
+end
+deactivate W
+@enduml
