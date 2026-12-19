@@ -6,24 +6,6 @@
 
 Все команды ниже выполняются в PowerShell из корня проекта `DCS_Server`.
 
-## Локальный запуск с SQLite
-
-Нужен Python 3.8 или новее. Для SQLite достаточно стандартной библиотеки. Переменная `DB_HOST` должна быть пустой или отсутствовать.
-
-В первом терминале запустите сервер приложений.
-
-```powershell
-python src/app_server.py
-```
-
-Во втором терминале запустите веб-сервер.
-
-```powershell
-python src/web_server.py
-```
-
-По умолчанию история сохраняется между запусками в файле `numbers.db` в текущем рабочем каталоге. Для отдельной тестовой базы задайте `$env:SQLITE_PATH = "test.db"` перед запуском сервера приложений. Для остановки нажмите Ctrl+C в каждом терминале.
-
 ## Проверка API
 
 В третьем терминале выполните запрос.
@@ -42,32 +24,3 @@ Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8080/increment' -ContentTy
 | -1 | 400 | Число вне диапазона |
 
 Отправляйте целые числа от 0 до `MAX_N` включительно. По умолчанию верхняя граница равна 1000. Ошибки выводятся в терминал. Ответы с кодом 409 и 400 PowerShell показывает как ошибки.
-
-## Docker и Kubernetes
-
-Для сборки укажите доступный кластеру реестр и свой репозиторий. Контекст сборки — каталог `src`. Оба сервера используют один образ.
-
-```powershell
-$image = 'REGISTRY/USER/increment-app:1.0'
-docker build -t $image ./src
-docker push $image
-```
-
-Замените `REGISTRY/USER` в команде и в [k8s/kustomization.yaml](k8s/kustomization.yaml). Значение `newName` содержит имя образа без тега, а `newTag` задаёт версию.
-
-В выбранном пространстве имён нужен Secret `db-credentials` с ключами `DB_NAME`, `DB_USER` и `DB_PASSWORD`. Пример команды есть в [k8s/config.yaml](k8s/config.yaml). PostgreSQL использует постоянный том на 1 GiB. Кластер должен поддерживать выделение такого тома.
-
-Проверьте итоговые манифесты и разверните сервисы в текущем пространстве имён kubectl.
-
-```powershell
-kubectl kustomize ./k8s
-kubectl apply -k ./k8s
-kubectl rollout status statefulset/db
-kubectl rollout status deployment/app
-kubectl rollout status deployment/web
-kubectl port-forward service/web 8080:8080
-```
-
-Освободите локальный порт 8080 перед пробросом. Пока проброс активен, выполните запрос из раздела проверки API в другом терминале.
-
-Сетевые политики подключаются отдельно командой `kubectl apply -f ./k8s/networkpolicy.yaml`, если сетевой плагин кластера поддерживает NetworkPolicy.
